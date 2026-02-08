@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudLibrary - Online PDF Reader</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-light: #7f8c8d;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Styles */
+        header {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: var(--primary-color);
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 400px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border-radius: 25px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: var(--transition);
+        }
+
+        .search-bar input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-bar input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 0 2px var(--primary-color);
+        }
+
+        /* Filter Tabs */
+        .filters {
+            background-color: white;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .filter-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1.2rem;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            transition: var(--transition);
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Book Card */
+        .book-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+
+        .book-cover {
+            height: 280px;
+            width: 100%;
+            background-color: #eee;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .book-card:hover .book-cover img {
+            transform: scale(1.05);
+        }
+
+        .book-info {
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .book-category {
+            font-size: 0.75rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+
+        .book-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            line-height: 1.3;
+        }
+
+        .book-author {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 0.8rem;
+        }
+
+        .read-btn {
+            margin-top: auto;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .book-card:hover .read-btn {
+            background-color: var(--primary-color);
+        }
+
+        /* PDF Reader Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .reader-container {
+            width: 95%;
+            height: 90%;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .reader-header {
+            padding: 1rem;
+            background: var(--secondary-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .reader-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 70%;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            font-size: 1.2rem;
+        }
+
+        .close-btn:hover {
+            background: var(--accent-color);
+        }
+
+        .reader-frame-wrapper {
+            flex: 1;
+            position: relative;
+            background: #f0f0f0;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--secondary-color);
+            color: white;
+            text-align: center;
+            padding: 1.5rem;
+            margin-top: auto;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #333;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Empty State */
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-bar {
+                max-width: 100%;
+            }
+            .book-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+            .book-cover {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                Cloud<span>Library</span>
+            </div>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search books by title or author...">
+            </div>
+        </div>
+    </header>
+
+    <div class="filters">
+        <div class="filter-container" id="filterContainer">
+            <button class="filter-btn active" data-category="All">All Books</button>
+            <button class="filter-btn" data-category="Fiction">Fiction</button>
+            <button class="filter-btn" data-category="Science">Science</button>
+            <button class="filter-btn" data-category="History">History</button>
+            <button class="filter-btn" data-category="Technology">Technology</button>
+            <button class="filter-btn" data-category="Art">Art</button>
+        </div>
+    </div>
+
+    <main>
+        <div class="book-grid" id="bookGrid">
+            <!-- Books will be injected here via JavaScript -->
+        </div>
+    </main>
+
+    <!-- PDF Reader Modal -->
+    <div class="modal-overlay" id="readerModal">
+        <div class="reader-container">
+            <div class="reader-header">
+                <span class="reader-title" id="readerTitle">Book Title</span>
+                <button class="close-btn" id="closeReader" aria-label="Close reader">
+                    &times;
+                </button>
+            </div>
+            <div class="reader-frame-wrapper">
+                <div class="loading-spinner" id="loadingSpinner"></div>
+                <iframe id="pdfFrame" src="" allow="autoplay"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">Message here</div>
+
+    <footer>
+        <p>&copy; 2023 CloudLibrary. All books are hosted for demonstration purposes.</p>
+    </footer>
+
+    <script>
+        // --- Data Configuration ---
+        // INSTRUCTIONS: To use your own Google Drive PDFs:
+        // 1. Upload PDF to Google Drive.
+        // 2. Set sharing permissions to "Anyone with the link".
+        // 3. Copy the File ID (the long string of characters in the URL).
+        // 4. Format the URL like this: `https://drive.google.com/file/d/YOUR_FILE_ID/preview`
+        
+        const books = [
+            {
+                id: 1,
+                title: "Tester Book1",
+                author: "Jane Doe",
+                category: "Fiction",
+                cover: "https://picsum.photos/seed/book1/400/600",
+                // Using a sample PDF for demonstration (Placeholder)
+                pdfUrl: "https://drive.google.com/file/d/1ulZChpX5Dj69i-yBx1Y3_EVzQbzMtRwX/view?usp=preview" 
+            },
+            {
+                id: 2,
+                title: "Quantum Physics",
+                author: "Dr. Alan Smith",
+                category: "Science",
+                cover: "https://picsum.photos/seed/book2/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 3,
+                title: "Ancient Civilizations",
+                author: "Sarah Connor",
+                category: "History",
+                cover: "https://picsum.photos/seed/book3/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 4,
+                title: "Modern Web Design",
+                author: "John Developer",
+                category: "Technology",
+                cover: "https://picsum.photos/seed/book4/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 5,
+                title: "Abstract Painting",
+                author: "Emily Art",
+                category: "Art",
+                cover: "https://picsum.photos/seed/book5/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 6,
+                title: "The Mystery Code",
+                author: "Arthur C.",
+                category: "Fiction",
+                cover: "https://picsum.photos/seed/book6/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 7,
+                title: "Space Exploration",
+                author: "NASA Archives",
+                category: "Science",
+                cover: "https://picsum.photos/seed/book7/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            },
+            {
+                id: 8,
+                title: "JavaScript Mastery",
+                author: "Code Master",
+                category: "Technology",
+                cover: "https://picsum.photos/seed/book8/400/600",
+                pdfUrl: "https://drive.google.com/file/d/1234567890abcdefghijklmnopqrstuvwxyz/preview"
+            }
+        ];
+
+        // --- DOM Elements ---
+        const bookGrid = document.getElementById('bookGrid');
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const readerModal = document.getElementById('readerModal');
+        const closeReaderBtn = document.getElementById('closeReader');
+        const pdfFrame = document.getElementById('pdfFrame');
+        const readerTitle = document.getElementById('readerTitle');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const toast = document.getElementById('toast');
+
+        // --- State ---
+        let currentFilter = 'All';
+        let searchQuery = '';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderBooks();
+            setupEventListeners();
+        });
+
+        // --- Rendering ---
+        function renderBooks() {
+            bookGrid.innerHTML = '';
+
+            const filteredBooks = books.filter(book => {
+                const matchesCategory = currentFilter === 'All' || book.category === currentFilter;
+                const matchesSearch = book.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                      book.author.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filteredBooks.length === 0) {
+                bookGrid.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No books found</h3>
+                        <p>Try adjusting your search or category filter.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredBooks.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'book-card';
+                card.onclick = () => openReader(book);
+                
+                card.innerHTML = `
+                    <div class="book-cover">
+                        <img src="${book.cover}" alt="${book.title}" loading="lazy">
+                    </div>
+                    <div class="book-info">
+                        <span class="book-category">${book.category}</span>
+                        <h3 class="book-title">${book.title}</h3>
+                        <p class="book-author">by ${book.author}</p>
+                        <button class="read-btn">Read Now</button>
+                    </div>
+                `;
+                bookGrid.appendChild(card);
+            });
+        }
+
+        // --- Event Listeners ---
+        function setupEventListeners() {
+            // Search functionality
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderBooks();
+            });
+
+            // Filter functionality
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active class from all
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    // Add active to clicked
+                    btn.classList.add('active');
+                    // Update state and render
+                    currentFilter = btn.dataset.category;
+                    renderBooks();
+                });
+            });
+
+            // Close Modal
+            closeReaderBtn.addEventListener('click', closeReader);
+            
+            // Close modal on outside click
+            readerModal.addEventListener('click', (e) => {
+                if (e.target === readerModal) {
+                    closeReader();
+                }
+            });
+
+            // Escape key to close
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && readerModal.classList.contains('active')) {
+                    closeReader();
+                }
+            });
+        }
+
+        // --- Reader Logic ---
+        function openReader(book) {
+            // Update UI
+            readerTitle.textContent = book.title;
+            readerModal.classList.add('active');
+            loadingSpinner.style.display = 'block';
+            document.body.style.overflow = 'hidden'; // Prevent background scrolling
+
+            // Set iframe source (show spinner until load)
+            pdfFrame.style.opacity = '0';
+            // NOTE: Since I cannot provide real persistent Google Drive links that won't expire,
+            // I am using a dummy URL. For your real app, ensure book.pdfUrl is the correct 
+            // Google Drive /preview link.
+            // If the URL is the placeholder, show a toast message to the user.
+            if(book.pdfUrl.includes('1234567890abcdefghijklmnopqrstuvwxyz')) {
+                showToast("Demo Mode: Replace PDF URL in code to view real files.");
+            }
+
+            pdfFrame.src = book.pdfUrl;
+
+            // Handle iframe load
+            pdfFrame.onload = () => {
+                loadingSpinner.style.display = 'none';
+                pdfFrame.style.opacity = '1';
+            };
+        }
+  function closeReader() {
+            readerModal.classList.remove('active');
+            document.body.style.overflow = ''; // Restore scrolling
+            // Clear source after a short delay to stop audio/playback if any
+            setTimeout(() => {
+                pdfFrame.src = "";
+            }, 300);
+        }
+
+        // --- Utilities ---
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
